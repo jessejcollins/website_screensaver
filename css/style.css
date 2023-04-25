@@ -1,10 +1,14 @@
-img {
-    /* css to fill image on entire page */
-    position: fixed;
-    top: 0;
-    left: 0;
-    min-width: 100%;
-    min-height: 100%;
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+.bg-image {
+    background-image: url('../img/image.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    height: 100%;
 }
 
 #clock-container {
@@ -12,13 +16,28 @@ img {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    /* Add any other styles you want */
     z-index: 999;
 }
 
 #clock {
-    font-size: 15em;
+    font-size: 12em;
     font-weight: bold;
     color: white;
     text-shadow: 3px 3px 3px black;
+    opacity: 0.5;
+    font-family: 'Bruno Ace SC', cursive;
+}
+
+/* Adjust font size for smaller screens */
+@media (max-width: 1200px) {
+    #clock {
+        font-size: 9em;
+    }
+}
+
+/* Adjust font size for even smaller screens */
+@media (max-width: 700px) {
+    #clock {
+        font-size: 6em;
+    }
 }
