@@ -2,9 +2,13 @@ function updateTime() {
     const now = new Date();
 
     var hours = now.getHours();
-    // set hours to 12 hour clock
+    // if pm, set hours to 12 hour clock
     if (hours > 12) {
         hours = hours - 12;
+    }
+    // if midnight, set hours to 12
+    if (hours == 0) {
+        hours = 12;
     }
     hours = hours.toString();
 
