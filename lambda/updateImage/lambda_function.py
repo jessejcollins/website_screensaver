@@ -3,15 +3,16 @@ import json
 import urllib3
 
 BING_URI_BASE = "http://www.bing.com"
-BING_WALLPAPER_PATH = "/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US"
+BING_HP_IMAGE_ARCHIVE = "/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US"
 
 def lambda_handler(event, context):
 
     http = urllib3.PoolManager()
 
+    hp_image_archive_uri = BING_URI_BASE + BING_HP_IMAGE_ARCHIVE
+
     # open the Bing HPImageArchive URI and ask for a js/json response
-    response1 = urllib3.request("GET", BING_URI_BASE + BING_WALLPAPER_PATH)
-    # response1 = http.request("GET", "http://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US")
+    response1 = http.request("GET", hp_image_archive_uri)
     
     if response1.status == 200:
         json_response = json.loads(response1.data.decode('utf-8'))
