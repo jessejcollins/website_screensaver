@@ -1,5 +1,6 @@
 import boto3
 import json
+import shutil
 import urllib3
 
 BING_URI_BASE = "http://www.bing.com"
@@ -31,19 +32,28 @@ def lambda_handler(event, context):
     else: 
         raise ValueError("[ERROR] non-200 response from Bing server for '{}'".format(BING_URI_BASE + BING_WALLPAPER_PATH))
     
-    # Set up S3 client
-    s3 = boto3.client('s3')
-    
-    # Set up file and bucket names
-    source_file = '/tmp/image.jpg'
-    dest_bucket = 'website-screensaver'
-    dest_key = 'img/image.jpg'
-    
-    # Copy file to S3 bucket
-    s3.upload_file(source_file, dest_bucket, dest_key)
-    
-    # Return success message
-    return {
-        'statusCode': 200,
-        'body': 'File copied to S3 bucket!'
-    }
+    if 'mode' not in event or event['mode'] != 'local':
+        # Set up S3 client
+        s3 = boto3.client('s3')
+
+        # Set up file and bucket names
+        source_file = '/tmp/image.jpg'
+        dest_bucket = 'website-screensaver'
+        dest_key = 'img/image.jpg'
+
+        # Copy file to S3 bucket
+        s3.upload_file(source_file, dest_bucket, dest_key)
+
+        # return success message
+        return {
+            'statusCode': 200,
+            'body': 'File copied to S3 bucket!'
+        }
+    else:
+        shutil.copy('/tmp/image.jpg', '../../img/image.jpg')
+
+        # return success message
+        return {
+            'statusCode': 200,
+            'body': 'File copied to local!'
+        }
