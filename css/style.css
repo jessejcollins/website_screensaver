@@ -1,3 +1,9 @@
+/* 1% of the screen width, or less on screens wider than 16:9. The clock and caption
+   use it to grow on screens larger than 1920x1080. */
+:root {
+    --unit: min(1vw, 1.778vh);
+}
+
 html, body {
     height: 100%;
     margin: 0;
@@ -21,10 +27,11 @@ html, body {
 }
 
 #clock {
-    font-size: 12em;
+    font-size: max(12em, 10 * var(--unit));
     font-weight: bold;
     color: white;
-    text-shadow: 5px 5px 5px black;
+    --shadow: max(5px, 0.026em);
+    text-shadow: var(--shadow) var(--shadow) var(--shadow) black;
     opacity: 0.5;
     font-family: 'Bruno Ace SC', cursive;
 }
@@ -33,11 +40,12 @@ html, body {
    at least that far from the edges */
 #caption {
     position: absolute;
-    left: calc(5vw + 16px);
-    bottom: calc(10vh + 16px);
-    max-width: calc(90vw - 32px);
+    left: calc(5vw + 1em);
+    bottom: calc(10vh + 1em);
+    max-width: calc(90vw - 2em);
+    font-size: max(1em, 0.833 * var(--unit));
     color: white;
-    text-shadow: 1px 1px 3px black;
+    text-shadow: 0.0625em 0.0625em 0.1875em black;
     opacity: 0.7;
     font-family: sans-serif;
 }
