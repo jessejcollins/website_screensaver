@@ -1,7 +1,41 @@
 const IMAGE_URL = "img/image.jpg";
 const INFO_URL = "img/image.json";
+const CONFIG_URL = "config.json";
+const WEATHER_URL = "https://api.open-meteo.com/v1/forecast";
 const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
+
+// the WMO weather codes that Open-Meteo uses
+const CONDITIONS = {
+  0: "Clear",
+  1: "Mostly clear",
+  2: "Partly cloudy",
+  3: "Overcast",
+  45: "Fog",
+  48: "Freezing fog",
+  51: "Light drizzle",
+  53: "Drizzle",
+  55: "Heavy drizzle",
+  56: "Freezing drizzle",
+  57: "Freezing drizzle",
+  61: "Light rain",
+  63: "Rain",
+  65: "Heavy rain",
+  66: "Freezing rain",
+  67: "Freezing rain",
+  71: "Light snow",
+  73: "Snow",
+  75: "Heavy snow",
+  77: "Snow grains",
+  80: "Light showers",
+  81: "Showers",
+  82: "Heavy showers",
+  85: "Snow showers",
+  86: "Heavy snow showers",
+  95: "Thunderstorms",
+  96: "Thunderstorms with hail",
+  99: "Thunderstorms with hail",
+};
 
 function updateTime() {
   const now = new Date();
@@ -13,7 +47,7 @@ function updateTime() {
   document.getElementById("clock").textContent = `${hours}:${minutes}`;
 }
 
-// Drift the clock and caption together to avoid screen burn-in. They move a few
+// Drift all the text together to avoid screen burn-in. They move a few
 // pixels when the minute changes. The two periods (in minutes) share no factors, so
 // they cover the whole area instead of repeating one short path.
 function updatePosition() {
@@ -30,8 +64,9 @@ function updatePosition() {
   const y = maxY * Math.sin((2 * Math.PI * minute) / 131);
 
   const transform = `translate(${x}px, ${y}px)`;
-  clock.style.transform = transform;
-  document.getElementById("caption").style.transform = transform;
+  for (const id of ["clock", "caption", "weather"]) {
+    document.getElementById(id).style.transform = transform;
+  }
 }
 
 function updateClock() {
@@ -96,6 +131,72 @@ async function updateBackground() {
   setTimeout(updateBackground, delay);
 }
 
+async function fetchJson(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(MINUTE) });
+  if (!response.ok) {
+    throw new Error(`${response.status} response from ${url}`);
+  }
+  return response.json();
+}
+
+function showWeather({ current, daily }) {
+  const degrees = (value) => `${Math.round(value)}°`;
+  const condition = (code) => CONDITIONS[code] || "";
+  const highLow = (day) =>
+    `${degrees(daily.temperature_2m_max[day])} / ${degrees(daily.temperature_2m_min[day])}`;
+
+  document.getElementById("weather-now").textContent =
+    `${degrees(current.temperature_2m)} ${condition(current.weather_code)}`;
+  document.getElementById("weather-today").textContent = `Today ${highLow(0)}`;
+
+  // one row for each day after today
+  const cells = daily.time.slice(1).flatMap((date, index) => {
+    // without a time, the date would be read as UTC and could show the wrong day
+    const weekday = new Date(`${date}T00:00`).toLocaleDateString("en-US", {
+      weekday: "short",
+    });
+    const day = index + 1;
+    return [weekday, condition(daily.weather_code[day]), highLow(day)];
+  });
+  document.getElementById("weather-forecast").replaceChildren(
+    ...cells.map((text) => {
+      const cell = document.createElement("span");
+      cell.textContent = text;
+      return cell;
+    }),
+  );
+}
+
+let weatherTime = 0;
+
+// Show the weather for the location in config.json, or nothing if there isn't one.
+async function updateWeather() {
+  const weather = document.getElementById("weather");
+  try {
+    const config = await fetchJson(CONFIG_URL);
+    const query = new URLSearchParams({
+      latitude: config.latitude,
+      longitude: config.longitude,
+      temperature_unit: config.temperatureUnit || "fahrenheit",
+      current: "temperature_2m,weather_code",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min",
+      timezone: "auto",
+      forecast_days: 4,
+    });
+    showWeather(await fetchJson(`${WEATHER_URL}?${query}`));
+    weatherTime = Date.now();
+    weather.hidden = false;
+  } catch (error) {
+    console.warn("Could not update the weather", error);
+    // keep showing the last weather for a while, but not once it's out of date
+    if (Date.now() - weatherTime > 2 * HOUR) {
+      weather.hidden = true;
+    }
+  }
+  setTimeout(updateWeather, 15 * MINUTE);
+}
+
 updateClock();
 setInterval(updateClock, 1000);
 updateBackground();
+updateWeather();
