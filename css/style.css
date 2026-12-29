@@ -4,7 +4,8 @@ html, body {
 }
 
 .bg-image {
-    background-image: url('../img/image.jpg');
+    /* the image itself is set by js/script.js */
+    background-color: black;
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
