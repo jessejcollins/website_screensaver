@@ -10,7 +10,7 @@ weather in another.
 
 On a phone, the 3-day forecast is left out to make room:
 
-<img src="docs/screenshot-phone.jpg" alt="The page on a phone screen, with the weather, clock and image caption" width="250">
+![The page on a phone screen, with the weather, clock and image caption](docs/screenshot-phone.jpg)
 
 The background here is a [NASA photo](https://images.nasa.gov/details/iss072e159172), not a
 Bing image. The weather is for New York City.
