@@ -10,9 +10,9 @@ Bing's image of the day, with the image's title and photo credit in the corner.
   can be left open for days. The clock and caption drift slowly to avoid screen
   burn-in.
 - **The Lambda** (`lambda/updateImage/`) downloads Bing's current image of the day
-  (US market, 1920x1080) and saves it as `img/image.jpg` in the
-  `website-screensaver` S3 bucket, replacing the previous one. It saves the title
-  and photo credit next to it in `img/image.json`.
+  (US market) in 4K, or 1920x1080 if there is no 4K version. It saves it as
+  `img/image.jpg` in the `website-screensaver` S3 bucket, replacing the previous
+  one, with the title and photo credit next to it in `img/image.json`.
 
 The `img/` folder is not stored in git.
 

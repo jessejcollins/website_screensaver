@@ -7,6 +7,10 @@ import urllib3
 BING_URI_BASE = "https://www.bing.com"
 BING_HP_IMAGE_ARCHIVE = "/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US"
 
+# added to an image's "urlbase" to get it in 4K, resized by Bing to a smaller file than
+# the original
+BING_4K_SUFFIX = "_UHD.jpg&w=3840&h=2160&rs=1&c=4"
+
 DEST_BUCKET = "website-screensaver"
 IMAGE_KEY = "img/image.jpg"
 CAPTION_KEY = "img/image.json"
@@ -34,7 +38,12 @@ def lambda_handler(event, context):
     # look up today's image, then download it
     archive = json.loads(fetch(http, BING_URI_BASE + BING_HP_IMAGE_ARCHIVE))
     details = archive["images"][0]
-    image = fetch(http, BING_URI_BASE + details["url"])
+    try:
+        image = fetch(http, BING_URI_BASE + details["urlbase"] + BING_4K_SUFFIX)
+    except ValueError as error:
+        # fall back to the default 1920x1080 image
+        print(f"4K image not available, using 1920x1080: {error}")
+        image = fetch(http, BING_URI_BASE + details["url"])
 
     # don't replace a good image with an error page that was served as a 200
     if not image.startswith(b"\xff\xd8"):
