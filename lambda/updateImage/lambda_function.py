@@ -8,9 +8,10 @@ BING_URI_BASE = "https://www.bing.com"
 BING_HP_IMAGE_ARCHIVE = "/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US"
 
 DEST_BUCKET = "website-screensaver"
-DEST_KEY = "img/image.jpg"
+IMAGE_KEY = "img/image.jpg"
+CAPTION_KEY = "img/image.json"
 
-# let browsers cache the image for 1 day; js/script.js changes the URL to get a new one
+# let browsers cache both files for 1 day; js/script.js changes the URLs to get new ones
 CACHE_CONTROL = "max-age=86400"
 
 # seconds, applied separately to connecting and to reading
@@ -32,24 +33,39 @@ def lambda_handler(event, context):
 
     # look up today's image, then download it
     archive = json.loads(fetch(http, BING_URI_BASE + BING_HP_IMAGE_ARCHIVE))
-    image = fetch(http, BING_URI_BASE + archive["images"][0]["url"])
+    details = archive["images"][0]
+    image = fetch(http, BING_URI_BASE + details["url"])
 
     # don't replace a good image with an error page that was served as a 200
     if not image.startswith(b"\xff\xd8"):
         raise ValueError("[ERROR] Bing server did not return a JPEG image")
 
+    # the page shows this as the caption; "copyright" is a description and photo credit
+    caption = json.dumps(
+        {"title": details.get("title"), "copyright": details.get("copyright")}
+    ).encode()
+
+    files = [
+        (IMAGE_KEY, image, "image/jpeg"),
+        (CAPTION_KEY, caption, "application/json"),
+    ]
+
     if event.get("mode") == "local":
         # write to img/ in this repo
-        dest = Path(__file__).resolve().parents[2] / DEST_KEY
-        dest.parent.mkdir(exist_ok=True)
-        dest.write_bytes(image)
-        return {"statusCode": 200, "body": "File copied to local!"}
+        repo = Path(__file__).resolve().parents[2]
+        for key, body, _ in files:
+            dest = repo / key
+            dest.parent.mkdir(exist_ok=True)
+            dest.write_bytes(body)
+        return {"statusCode": 200, "body": "Files copied to local!"}
 
-    boto3.client("s3").put_object(
-        Bucket=DEST_BUCKET,
-        Key=DEST_KEY,
-        Body=image,
-        ContentType="image/jpeg",
-        CacheControl=CACHE_CONTROL,
-    )
-    return {"statusCode": 200, "body": "File copied to S3 bucket!"}
+    s3 = boto3.client("s3")
+    for key, body, content_type in files:
+        s3.put_object(
+            Bucket=DEST_BUCKET,
+            Key=key,
+            Body=body,
+            ContentType=content_type,
+            CacheControl=CACHE_CONTROL,
+        )
+    return {"statusCode": 200, "body": "Files copied to S3 bucket!"}
