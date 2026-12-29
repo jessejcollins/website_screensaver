@@ -1,4 +1,5 @@
 const IMAGE_URL = 'img/image.jpg';
+const CAPTION_URL = 'img/image.json';
 const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 
@@ -12,9 +13,9 @@ function updateTime() {
     document.getElementById('clock').textContent = `${hours}:${minutes}`;
 }
 
-// Drift the clock around the center of the screen to avoid burn-in. It moves a few
+// Drift the clock and caption together to avoid screen burn-in. They move a few
 // pixels when the minute changes. The two periods (in minutes) share no factors, so
-// it covers the whole area instead of repeating one short path.
+// they cover the whole area instead of repeating one short path.
 function updatePosition() {
     const clock = document.getElementById('clock');
     const minute = Math.floor(Date.now() / MINUTE);
@@ -25,7 +26,9 @@ function updatePosition() {
     const x = maxX * Math.sin((2 * Math.PI * minute) / 97);
     const y = maxY * Math.sin((2 * Math.PI * minute) / 131);
 
-    clock.style.transform = `translate(${x}px, ${y}px)`;
+    const transform = `translate(${x}px, ${y}px)`;
+    clock.style.transform = transform;
+    document.getElementById('caption').style.transform = transform;
 }
 
 function updateClock() {
@@ -33,15 +36,34 @@ function updateClock() {
     updatePosition();
 }
 
+// Show the title and photo credit for the current image, or nothing if they can't be
+// loaded, so an image never keeps the previous one's credit.
+async function updateCaption(version) {
+    let caption = {};
+    try {
+        const response = await fetch(`${CAPTION_URL}?t=${version}`);
+        if (response.ok) {
+            caption = await response.json();
+        }
+    } catch (error) {
+        console.warn('Could not load the image caption', error);
+    }
+
+    document.getElementById('caption-title').textContent = caption.title || '';
+    document.getElementById('caption-copyright').textContent = caption.copyright || '';
+}
+
 // The page can stay open for days, so check for a new image every hour.
 // The query string changes hourly to get past the browser's cached copy.
 function updateBackground() {
-    const url = `${IMAGE_URL}?t=${Math.floor(Date.now() / HOUR)}`;
+    const version = Math.floor(Date.now() / HOUR);
+    const url = `${IMAGE_URL}?t=${version}`;
     const image = new Image();
 
     // only swap once loaded, so a failed download keeps the current image
     image.onload = () => {
         document.getElementById('background').style.backgroundImage = `url('${url}')`;
+        updateCaption(version);
         setTimeout(updateBackground, HOUR);
     };
     image.onerror = () => setTimeout(updateBackground, MINUTE);

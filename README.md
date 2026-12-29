@@ -1,19 +1,20 @@
 # website_screensaver
 
 A web page meant to be used as a screensaver. It shows a large 12-hour clock over
-Bing's image of the day.
+Bing's image of the day, with the image's title and photo credit in the corner.
 
 ## How it works
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
   shows `img/image.jpg` full screen and checks for a new image every hour, so it
-  can be left open for days. The clock drifts slowly around the center to avoid
-  screen burn-in.
+  can be left open for days. The clock and caption drift slowly to avoid screen
+  burn-in.
 - **The Lambda** (`lambda/updateImage/`) downloads Bing's current image of the day
   (US market, 1920x1080) and saves it as `img/image.jpg` in the
-  `website-screensaver` S3 bucket, replacing the previous one.
+  `website-screensaver` S3 bucket, replacing the previous one. It saves the title
+  and photo credit next to it in `img/image.json`.
 
-`img/image.jpg` is not stored in git.
+The `img/` folder is not stored in git.
 
 ## Running locally
 
@@ -25,7 +26,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 ./lambda/updateImage/pip_install.sh
 
-# download today's image to img/image.jpg
+# download today's image and caption to img/
 ./lambda/updateImage/run_lambda.sh
 
 # serve the page at http://localhost:8000
@@ -33,7 +34,7 @@ python3 -m http.server
 ```
 
 `run_lambda.sh` passes `event.json` to the Lambda. Its `"mode": "local"` setting
-saves the image to this repo instead of S3, so no AWS credentials are needed.
+saves the files to this repo instead of S3, so no AWS credentials are needed.
 
 ## Deploying
 
