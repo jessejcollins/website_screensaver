@@ -1,5 +1,5 @@
 const IMAGE_URL = 'img/image.jpg';
-const CAPTION_URL = 'img/image.json';
+const INFO_URL = 'img/image.json';
 const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 
@@ -36,38 +36,57 @@ function updateClock() {
     updatePosition();
 }
 
-// Show the title and photo credit for the current image, or nothing if they can't be
-// loaded, so an image never keeps the previous one's credit.
-async function updateCaption(version) {
-    let caption = {};
+// Get the current image's version, title and photo credit. The query string changes
+// hourly to get past the browser's cached copy.
+async function loadInfo(hour) {
     try {
-        const response = await fetch(`${CAPTION_URL}?t=${version}`);
+        const response = await fetch(`${INFO_URL}?t=${hour}`, { signal: AbortSignal.timeout(MINUTE) });
         if (response.ok) {
-            caption = await response.json();
+            return (await response.json()) || {};
         }
     } catch (error) {
-        console.warn('Could not load the image caption', error);
+        console.warn('Could not load the image info', error);
     }
-
-    document.getElementById('caption-title').textContent = caption.title || '';
-    document.getElementById('caption-copyright').textContent = caption.copyright || '';
+    return {};
 }
 
-// The page can stay open for days, so check for a new image every hour.
-// The query string changes hourly to get past the browser's cached copy.
-function updateBackground() {
-    const version = Math.floor(Date.now() / HOUR);
-    const url = `${IMAGE_URL}?t=${version}`;
-    const image = new Image();
+function loadImage(url) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = resolve;
+        image.onerror = () => reject(new Error(`Could not load ${url}`));
+        image.src = url;
+    });
+}
 
-    // only swap once loaded, so a failed download keeps the current image
-    image.onload = () => {
-        document.getElementById('background').style.backgroundImage = `url('${url}')`;
-        updateCaption(version);
-        setTimeout(updateBackground, HOUR);
-    };
-    image.onerror = () => setTimeout(updateBackground, MINUTE);
-    image.src = url;
+let currentVersion = null;
+
+// The page can stay open for days, so check for a new image every hour, but only
+// download it if it changed.
+async function updateBackground() {
+    let delay = HOUR;
+    try {
+        const hour = Math.floor(Date.now() / HOUR);
+        const info = await loadInfo(hour);
+        // without a version, download the image every hour to be safe
+        const version = info.version || hour;
+
+        if (version !== currentVersion) {
+            // only swap once loaded, so a failed download keeps the current image
+            const url = `${IMAGE_URL}?v=${version}`;
+            await loadImage(url);
+            document.getElementById('background').style.backgroundImage = `url('${url}')`;
+            currentVersion = version;
+
+            // blank if there's no info, so an image never keeps the previous one's credit
+            document.getElementById('caption-title').textContent = info.title || '';
+            document.getElementById('caption-copyright').textContent = info.copyright || '';
+        }
+    } catch (error) {
+        console.warn('Could not update the image', error);
+        delay = MINUTE;
+    }
+    setTimeout(updateBackground, delay);
 }
 
 updateClock();

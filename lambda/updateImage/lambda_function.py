@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -13,7 +14,7 @@ BING_4K_SUFFIX = "_UHD.jpg&w=3840&h=2160&rs=1&c=4"
 
 DEST_BUCKET = "website-screensaver"
 IMAGE_KEY = "img/image.jpg"
-CAPTION_KEY = "img/image.json"
+INFO_KEY = "img/image.json"
 
 # let browsers cache both files for 1 day; js/script.js changes the URLs to get new ones
 CACHE_CONTROL = "max-age=86400"
@@ -49,14 +50,20 @@ def lambda_handler(event, context):
     if not image.startswith(b"\xff\xd8"):
         raise ValueError("[ERROR] Bing server did not return a JPEG image")
 
-    # the page shows this as the caption; "copyright" is a description and photo credit
-    caption = json.dumps(
-        {"title": details.get("title"), "copyright": details.get("copyright")}
+    # the page downloads the image when "version" changes, and shows the rest as the
+    # caption; "copyright" is a description and photo credit
+    info = json.dumps(
+        {
+            "version": hashlib.sha256(image).hexdigest()[:16],
+            "title": details.get("title"),
+            "copyright": details.get("copyright"),
+        }
     ).encode()
 
+    # the image goes first, so a new version is never announced before it's there
     files = [
         (IMAGE_KEY, image, "image/jpeg"),
-        (CAPTION_KEY, caption, "application/json"),
+        (INFO_KEY, info, "application/json"),
     ]
 
     if event.get("mode") == "local":
