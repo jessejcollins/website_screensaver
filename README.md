@@ -73,15 +73,16 @@ first.
 
 ### 2. Lambda
 
-Set `DEST_BUCKET` in `lambda_function.py` to your bucket's name, then deploy the file
-to a Lambda function that uses a Python runtime, with these settings:
+Deploy `lambda_function.py` to a Lambda function that uses a Python runtime, with
+these settings:
 
-| Setting    | Value                                                    |
-| ---------- | -------------------------------------------------------- |
-| Handler    | `lambda_function.lambda_handler`                         |
-| Timeout    | 30 seconds (the 3-second default is too short)           |
-| Permission | `s3:PutObject` on `arn:aws:s3:::YOUR_BUCKET/img/*`       |
-| Trigger    | A daily schedule, for example with EventBridge Scheduler |
+| Setting              | Value                                                    |
+| -------------------- | -------------------------------------------------------- |
+| Handler              | `lambda_function.lambda_handler`                         |
+| Timeout              | 30 seconds (the 3-second default is too short)           |
+| Permission           | `s3:PutObject` on `arn:aws:s3:::YOUR_BUCKET/img/*`       |
+| Environment variable | `DEST_BUCKET` set to `YOUR_BUCKET`                       |
+| Trigger              | A daily schedule, for example with EventBridge Scheduler |
 
 `boto3` and `urllib3` come with the AWS Python runtimes, so nothing else needs to be
 packaged. The event can be anything that doesn't set `"mode": "local"`.

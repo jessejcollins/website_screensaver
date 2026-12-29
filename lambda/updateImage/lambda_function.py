@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import boto3
@@ -12,7 +13,6 @@ BING_HP_IMAGE_ARCHIVE = "/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US"
 # the original
 BING_4K_SUFFIX = "_UHD.jpg&w=3840&h=2160&rs=1&c=4"
 
-DEST_BUCKET = "website-screensaver"
 IMAGE_KEY = "img/image.jpg"
 INFO_KEY = "img/image.json"
 
@@ -75,10 +75,12 @@ def lambda_handler(event, context):
             dest.write_bytes(body)
         return {"statusCode": 200, "body": "Files copied to local!"}
 
+    # set in the Lambda's environment variables
+    bucket = os.environ["DEST_BUCKET"]
     s3 = boto3.client("s3")
     for key, body, content_type in files:
         s3.put_object(
-            Bucket=DEST_BUCKET,
+            Bucket=bucket,
             Key=key,
             Body=body,
             ContentType=content_type,
