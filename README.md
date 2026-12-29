@@ -4,6 +4,17 @@ A web page meant to be used as a screensaver. It shows a large 12-hour clock ove
 Bing's image of the day, with the image's title and photo credit in one corner and the
 weather in another.
 
+## Screenshots
+
+![The page on a desktop screen, with the clock in the middle, the weather at the top right and the image caption at the bottom left](docs/screenshot-desktop.jpg)
+
+On a phone, the 3-day forecast is left out to make room:
+
+![The page on a phone screen, with the weather, clock and image caption](docs/screenshot-phone.jpg)
+
+The background here is a [NASA photo](https://images.nasa.gov/details/iss072e159172), not a
+Bing image. The weather is for New York City.
+
 ## How it works
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
