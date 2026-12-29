@@ -3,6 +3,11 @@
 A web page meant to be used as a screensaver. It shows a large 12-hour clock over
 Bing's image of the day, with the image's title and photo credit in the corner.
 
+Live page: <https://website-screensaver.s3.amazonaws.com/index.html>
+
+Use the `https://` address. The bucket's `http://` website address also works, but
+Chrome may block it or show a warning.
+
 ## How it works
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
@@ -46,19 +51,24 @@ There is no deployment automation in this repo.
 `website-screensaver` bucket, for example:
 
 ```bash
-aws s3 cp index.html s3://website-screensaver/
-aws s3 cp css s3://website-screensaver/css --recursive
-aws s3 cp js s3://website-screensaver/js --recursive
+aws s3 cp index.html s3://website-screensaver/ --cache-control no-cache
+aws s3 cp css s3://website-screensaver/css --recursive --cache-control no-cache
+aws s3 cp js s3://website-screensaver/js --recursive --cache-control no-cache
 ```
 
-**Lambda:** deploy `lambda_function.py` on a Python runtime with:
+`no-cache` makes browsers check for a newer version each time the page loads.
+Without it they can keep using old files. Pages that are already open need a refresh
+to pick up changes.
 
-| Setting    | Value                                                        |
-| ---------- | ------------------------------------------------------------ |
-| Handler    | `lambda_function.lambda_handler`                             |
-| Timeout    | 30 seconds (the 3-second default may be too short)           |
-| Permission | `s3:PutObject` on `arn:aws:s3:::website-screensaver/img/*`   |
-| Trigger    | A daily schedule, or more often to pick up new images sooner |
+**Lambda:** deploy `lambda_function.py` to the `updateImage` function in `us-east-1`,
+which uses a Python runtime with:
+
+| Setting    | Value                                                                          |
+| ---------- | ------------------------------------------------------------------------------ |
+| Handler    | `lambda_function.lambda_handler`                                               |
+| Timeout    | 30 seconds (the 3-second default is too short)                                 |
+| Permission | `s3:PutObject` on `arn:aws:s3:::website-screensaver/img/*`                     |
+| Trigger    | The `update-image` schedule in EventBridge Scheduler, daily at 6:00 AM Eastern |
 
 `boto3` and `urllib3` come with the AWS Python runtimes, so nothing else needs to be
 packaged. The event can be anything that doesn't set `"mode": "local"`.
