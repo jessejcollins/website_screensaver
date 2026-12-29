@@ -12,6 +12,27 @@ function updateTime() {
     document.getElementById('clock').textContent = `${hours}:${minutes}`;
 }
 
+// Drift the clock around the center of the screen to avoid burn-in. It moves a few
+// pixels when the minute changes. The two periods (in minutes) share no factors, so
+// it covers the whole area instead of repeating one short path.
+function updatePosition() {
+    const clock = document.getElementById('clock');
+    const minute = Math.floor(Date.now() / MINUTE);
+
+    // on narrow phones, don't drift past the edge of the screen
+    const maxX = Math.min(window.innerWidth * 0.05, (window.innerWidth - clock.offsetWidth) / 2);
+    const maxY = window.innerHeight * 0.1;
+    const x = maxX * Math.sin((2 * Math.PI * minute) / 97);
+    const y = maxY * Math.sin((2 * Math.PI * minute) / 131);
+
+    clock.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+function updateClock() {
+    updateTime();
+    updatePosition();
+}
+
 // The page can stay open for days, so check for a new image every hour.
 // The query string changes hourly to get past the browser's cached copy.
 function updateBackground() {
@@ -27,6 +48,6 @@ function updateBackground() {
     image.src = url;
 }
 
-updateTime();
-setInterval(updateTime, 1000);
+updateClock();
+setInterval(updateClock, 1000);
 updateBackground();

@@ -7,7 +7,8 @@ Bing's image of the day.
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
   shows `img/image.jpg` full screen and checks for a new image every hour, so it
-  can be left open for days.
+  can be left open for days. The clock drifts slowly around the center to avoid
+  screen burn-in.
 - **The Lambda** (`lambda/updateImage/`) downloads Bing's current image of the day
   (US market, 1920x1080) and saves it as `img/image.jpg` in the
   `website-screensaver` S3 bucket, replacing the previous one.
