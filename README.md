@@ -3,23 +3,17 @@
 A web page meant to be used as a screensaver. It shows a large 12-hour clock over
 Bing's image of the day, with the image's title and photo credit in the corner.
 
-Live page: <https://website-screensaver.s3.amazonaws.com/index.html>
-
-Use the `https://` address. The bucket's `http://` website address also works, but
-Chrome may block it or show a warning.
-
 ## How it works
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
   shows `img/image.jpg` full screen, so it can be left open for days. It checks
   `img/image.json` for a new image every hour, and downloads the image only when it
-  has changed. The clock and caption drift slowly to avoid screen
-  burn-in.
+  has changed. The clock and caption drift slowly to avoid screen burn-in.
 - **The Lambda** (`lambda/updateImage/`) downloads Bing's current image of the day
   (US market) in 4K, or 1920x1080 if there is no 4K version. It saves it as
-  `img/image.jpg` in the `website-screensaver` S3 bucket, replacing the previous
-  one. Next to it, `img/image.json` holds a version that changes with the image, plus
-  its title and photo credit.
+  `img/image.jpg` in an S3 bucket, replacing the previous one. Next to it,
+  `img/image.json` holds a version that changes with the image, plus its title and
+  photo credit.
 
 The `img/` folder is not stored in git.
 
@@ -43,37 +37,73 @@ python3 -m http.server
 `run_lambda.sh` passes `event.json` to the Lambda. Its `"mode": "local"` setting
 saves the files to this repo instead of S3, so no AWS credentials are needed.
 
-## Deploying
+## Deploying to AWS
 
-There is no deployment automation in this repo.
+The page is served straight from an S3 bucket, and a scheduled Lambda updates the
+image. There is no deployment automation in this repo. In the steps below, replace
+`YOUR_BUCKET` with your bucket's name.
 
-**Page:** upload `index.html`, `css/` and `js/` to the root of the
-`website-screensaver` bucket, for example:
+### 1. Bucket access
+
+Create an S3 bucket, then give it a bucket policy that lets your browser read the
+files. This one only allows requests from a single IP address, so replace
+`203.0.113.10` with your own public IP address:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadFromMyIpOnly",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::YOUR_BUCKET/*",
+      "Condition": {
+        "IpAddress": { "aws:SourceIp": "203.0.113.10/32" }
+      }
+    }
+  ]
+}
+```
+
+If your IP address changes, the page stops loading until you update the policy.
+Leaving out `Condition` makes the page public, so read [Image rights](#image-rights)
+first.
+
+### 2. Lambda
+
+Set `DEST_BUCKET` in `lambda_function.py` to your bucket's name, then deploy the file
+to a Lambda function that uses a Python runtime, with these settings:
+
+| Setting    | Value                                                    |
+| ---------- | -------------------------------------------------------- |
+| Handler    | `lambda_function.lambda_handler`                         |
+| Timeout    | 30 seconds (the 3-second default is too short)           |
+| Permission | `s3:PutObject` on `arn:aws:s3:::YOUR_BUCKET/img/*`       |
+| Trigger    | A daily schedule, for example with EventBridge Scheduler |
+
+`boto3` and `urllib3` come with the AWS Python runtimes, so nothing else needs to be
+packaged. The event can be anything that doesn't set `"mode": "local"`.
+
+Run the function once to create the first image.
+
+### 3. Page
+
+Upload the page files to the root of the bucket:
 
 ```bash
-aws s3 cp index.html s3://website-screensaver/ --cache-control no-cache
-aws s3 cp css s3://website-screensaver/css --recursive --cache-control no-cache
-aws s3 cp js s3://website-screensaver/js --recursive --cache-control no-cache
+aws s3 cp index.html s3://YOUR_BUCKET/ --cache-control no-cache
+aws s3 cp css s3://YOUR_BUCKET/css --recursive --cache-control no-cache
+aws s3 cp js s3://YOUR_BUCKET/js --recursive --cache-control no-cache
 ```
 
 `no-cache` makes browsers check for a newer version each time the page loads.
 Without it they can keep using old files. Pages that are already open need a refresh
 to pick up changes.
 
-**Lambda:** deploy `lambda_function.py` to the `updateImage` function in `us-east-1`,
-which uses a Python runtime with:
-
-| Setting    | Value                                                                          |
-| ---------- | ------------------------------------------------------------------------------ |
-| Handler    | `lambda_function.lambda_handler`                                               |
-| Timeout    | 30 seconds (the 3-second default is too short)                                 |
-| Permission | `s3:PutObject` on `arn:aws:s3:::website-screensaver/img/*`                     |
-| Trigger    | The `update-image` schedule in EventBridge Scheduler, daily at 6:00 AM Eastern |
-
-`boto3` and `urllib3` come with the AWS Python runtimes, so nothing else needs to be
-packaged. The event can be anything that doesn't set `"mode": "local"`.
-
-To use a different bucket, change `DEST_BUCKET` in `lambda_function.py`.
+Then open `https://YOUR_BUCKET.s3.amazonaws.com/index.html`. S3's website hosting
+also works, but it only supports `http://`, which Chrome may block.
 
 ## Image rights
 
