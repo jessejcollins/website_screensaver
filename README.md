@@ -1,21 +1,25 @@
 # website_screensaver
 
 A web page meant to be used as a screensaver. It shows a large 12-hour clock over
-Bing's image of the day, with the image's title and photo credit in the corner.
+Bing's image of the day, with the image's title and photo credit in one corner and the
+weather in another.
 
 ## How it works
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
   shows `img/image.jpg` full screen, so it can be left open for days. It checks
   `img/image.json` for a new image every hour, and downloads the image only when it
-  has changed. The clock and caption drift slowly to avoid screen burn-in.
+  has changed. The text drifts slowly to avoid screen burn-in.
+- **The weather** comes from [Open-Meteo](https://open-meteo.com/), which is free for
+  non-commercial use and needs no account. The page asks for it every 15 minutes, using
+  the location in `config.json`. Without that file, the page shows no weather.
 - **The Lambda** (`lambda/updateImage/`) downloads Bing's current image of the day
   (US market) in 4K, or 1920x1080 if there is no 4K version. It saves it as
   `img/image.jpg` in an S3 bucket, replacing the previous one. Next to it,
   `img/image.json` holds a version that changes with the image, plus its title and
   photo credit.
 
-The `img/` folder is not stored in git.
+The `img/` folder and `config.json` are not stored in git.
 
 ## Running locally
 
@@ -29,6 +33,9 @@ source .venv/bin/activate
 
 # download today's image and caption to img/
 ./lambda/updateImage/run_lambda.sh
+
+# optional: to show the weather, create config.json and set your location in it
+cp config.example.json config.json
 
 # serve the page at http://localhost:8000
 python3 -m http.server
@@ -102,6 +109,16 @@ aws s3 cp js s3://YOUR_BUCKET/js --recursive --cache-control no-cache
 `no-cache` makes browsers check for a newer version each time the page loads.
 Without it they can keep using old files. Pages that are already open need a refresh
 to pick up changes.
+
+To show the weather, copy `config.example.json` to `config.json`, set your location and
+upload it too:
+
+```bash
+aws s3 cp config.json s3://YOUR_BUCKET/ --cache-control no-cache
+```
+
+Git ignores `config.json` to keep your location out of the repo, but anyone who can open
+the page can read it.
 
 Then open `https://YOUR_BUCKET.s3.amazonaws.com/index.html`. S3's website hosting
 also works, but it only supports `http://`, which Chrome may block.

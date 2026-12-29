@@ -1,5 +1,5 @@
-/* 1% of the screen width, or less on screens wider than 16:9. The clock and caption
-   use it to grow on screens larger than 1920x1080. */
+/* 1% of the screen width, or less on screens wider than 16:9. The text uses it to
+   grow on screens larger than 1920x1080. */
 :root {
   --unit: min(1vw, 1.778vh);
 }
@@ -37,18 +37,52 @@ body {
   font-family: "Bruno Ace SC", cursive;
 }
 
-/* js/script.js drifts this by up to 5% of the width and 10% of the height, so keep
+/* js/script.js drifts these by up to 5% of the width and 10% of the height, so keep
    at least that far from the edges */
-#caption {
+#caption,
+#weather {
   position: absolute;
-  left: calc(5vw + 1em);
-  bottom: calc(10vh + 1em);
   max-width: calc(90vw - 2em);
   font-size: max(1em, 0.833 * var(--unit));
   color: white;
   text-shadow: 0.0625em 0.0625em 0.1875em black;
   opacity: 0.7;
   font-family: sans-serif;
+}
+
+#caption {
+  left: calc(5vw + 1em);
+  bottom: calc(10vh + 1em);
+}
+
+#weather {
+  right: calc(5vw + 1em);
+  top: calc(10vh + 1em);
+  text-align: right;
+}
+
+#weather-now {
+  font-size: 2em;
+  font-weight: bold;
+}
+
+#weather-forecast {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: end;
+  gap: 0.25em 1em;
+  margin: 0.75em 0;
+}
+
+#weather-source {
+  font-size: 0.75em;
+}
+
+/* Leave room for the clock on small screens */
+@media (max-height: 500px), (max-width: 450px) {
+  #weather-forecast {
+    display: none;
+  }
 }
 
 #caption-title {
