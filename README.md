@@ -6,13 +6,15 @@ Bing's image of the day, with the image's title and photo credit in the corner.
 ## How it works
 
 - **The page** (`index.html`, `css/`, `js/`) is static, with no build step. It
-  shows `img/image.jpg` full screen and checks for a new image every hour, so it
-  can be left open for days. The clock and caption drift slowly to avoid screen
+  shows `img/image.jpg` full screen, so it can be left open for days. It checks
+  `img/image.json` for a new image every hour, and downloads the image only when it
+  has changed. The clock and caption drift slowly to avoid screen
   burn-in.
 - **The Lambda** (`lambda/updateImage/`) downloads Bing's current image of the day
   (US market) in 4K, or 1920x1080 if there is no 4K version. It saves it as
   `img/image.jpg` in the `website-screensaver` S3 bucket, replacing the previous
-  one, with the title and photo credit next to it in `img/image.json`.
+  one. Next to it, `img/image.json` holds a version that changes with the image, plus
+  its title and photo credit.
 
 The `img/` folder is not stored in git.
 
