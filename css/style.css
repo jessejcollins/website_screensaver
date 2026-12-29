@@ -1,70 +1,71 @@
 /* 1% of the screen width, or less on screens wider than 16:9. The clock and caption
    use it to grow on screens larger than 1920x1080. */
 :root {
-    --unit: min(1vw, 1.778vh);
+  --unit: min(1vw, 1.778vh);
 }
 
-html, body {
-    height: 100%;
-    margin: 0;
+html,
+body {
+  height: 100%;
+  margin: 0;
 }
 
 .bg-image {
-    /* the image itself is set by js/script.js */
-    background-color: black;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    height: 100%;
+  /* the image itself is set by js/script.js */
+  background-color: black;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  height: 100%;
 }
 
 #clock-container {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 999;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 999;
 }
 
 #clock {
-    font-size: max(12em, 10 * var(--unit));
-    font-weight: bold;
-    color: white;
-    --shadow: max(5px, 0.026em);
-    text-shadow: var(--shadow) var(--shadow) var(--shadow) black;
-    opacity: 0.5;
-    font-family: 'Bruno Ace SC', cursive;
+  font-size: max(12em, 10 * var(--unit));
+  font-weight: bold;
+  color: white;
+  --shadow: max(5px, 0.026em);
+  text-shadow: var(--shadow) var(--shadow) var(--shadow) black;
+  opacity: 0.5;
+  font-family: "Bruno Ace SC", cursive;
 }
 
 /* js/script.js drifts this by up to 5% of the width and 10% of the height, so keep
    at least that far from the edges */
 #caption {
-    position: absolute;
-    left: calc(5vw + 1em);
-    bottom: calc(10vh + 1em);
-    max-width: calc(90vw - 2em);
-    font-size: max(1em, 0.833 * var(--unit));
-    color: white;
-    text-shadow: 0.0625em 0.0625em 0.1875em black;
-    opacity: 0.7;
-    font-family: sans-serif;
+  position: absolute;
+  left: calc(5vw + 1em);
+  bottom: calc(10vh + 1em);
+  max-width: calc(90vw - 2em);
+  font-size: max(1em, 0.833 * var(--unit));
+  color: white;
+  text-shadow: 0.0625em 0.0625em 0.1875em black;
+  opacity: 0.7;
+  font-family: sans-serif;
 }
 
 #caption-title {
-    font-size: 1.25em;
-    font-weight: bold;
+  font-size: 1.25em;
+  font-weight: bold;
 }
 
 /* Adjust font size for smaller screens */
 @media (max-width: 1200px) {
-    #clock {
-        font-size: 9em;
-    }
+  #clock {
+    font-size: 9em;
+  }
 }
 
 /* Adjust font size for even smaller screens */
 @media (max-width: 700px) {
-    #clock {
-        font-size: 6em;
-    }
+  #clock {
+    font-size: 6em;
+  }
 }
